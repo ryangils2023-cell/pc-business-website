@@ -22,8 +22,8 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-ink: var(--ink);
-  --font-sans: var(--font-body);
-  --font-display: var(--font-display);
+  --font-sans: "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "Orbitron", "Eurostile", "Bank Gothic", "Inter", sans-serif;
   --shadow-soft: 0 20px 40px rgba(0, 0, 0, 0.32);
 }
 
@@ -40,7 +40,7 @@ body {
 body {
   background: radial-gradient(circle at 10% 5%, rgba(39, 242, 255, 0.12), transparent 30%), var(--background);
   color: var(--foreground);
-  font-family: var(--font-body), sans-serif;
+  font-family: var(--font-sans);
 }
 
 h1,

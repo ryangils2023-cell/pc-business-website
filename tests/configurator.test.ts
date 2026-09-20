@@ -15,7 +15,13 @@ const validSelection: ConfigSelection = {
 
 describe("calculateConfigPrice", () => {
   it("returns a deterministic total", () => {
-    expect(calculateConfigPrice(validSelection)).toBe(2253);
+    expect(calculateConfigPrice(validSelection)).toBe(2302);
+  });
+
+  it("adds motherboard and extras into total", () => {
+    const withoutExtra = calculateConfigPrice({ ...validSelection, extraIds: [] });
+    const withExtra = calculateConfigPrice({ ...validSelection, extraIds: ["extra-service"] });
+    expect(withExtra - withoutExtra).toBe(149);
   });
 });
 
@@ -37,4 +43,11 @@ describe("checkCompatibility", () => {
     expect(result.isCompatible).toBe(false);
     expect(result.issues.join(" ")).toContain("PSU");
   });
+
+  it("flags when total is outside selected budget range", () => {
+    const result = checkCompatibility({ ...validSelection, budgetId: "budget-900-1200" });
+    expect(result.isCompatible).toBe(false);
+    expect(result.issues.join(" ")).toContain("outside selected budget range");
+  });
+
 });

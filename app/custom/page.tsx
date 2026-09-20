@@ -7,7 +7,11 @@ export const metadata: Metadata = {
   description: "Pick your budget, parts, and extras, then send the full quote by email.",
 };
 
-export default function CustomPage() {
+export default async function CustomPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const buildParam = params.build;
+  const initialBuildSlug = typeof buildParam === "string" ? buildParam : undefined;
+
   return (
     <div className="space-y-6">
       <header className="space-y-2">
@@ -16,7 +20,7 @@ export default function CustomPage() {
           Start with your budget and use case, then tune parts while we check compatibility in real time.
         </p>
       </header>
-      <ConfiguratorClient />
+      <ConfiguratorClient initialBuildSlug={initialBuildSlug} />
     </div>
   );
 }

@@ -17,7 +17,7 @@ import { formatCad } from "@/lib/format";
 
 type SubmitState = "idle" | "loading" | "success" | "error";
 
-export function ConfiguratorClient() {
+export function ConfiguratorClient({ initialBuildSlug }: { initialBuildSlug?: string }) {
   const [selection, setSelection] = useState<ConfigSelection>(defaultConfigSelection);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -37,19 +37,30 @@ export function ConfiguratorClient() {
     setSubmitState("loading");
 
     try {
+      const body = initialBuildSlug
+        ? {
+            kind: "reserve",
+            name,
+            email,
+            notes,
+            honeypot,
+            buildSlug: initialBuildSlug,
+          }
+        : {
+            kind: "custom",
+            name,
+            email,
+            notes,
+            honeypot,
+            selection,
+            total,
+            compatibility,
+          };
+
       const response = await fetch("/api/quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          kind: "custom",
-          name,
-          email,
-          notes,
-          honeypot,
-          selection,
-          total,
-          compatibility,
-        }),
+        body: JSON.stringify(body),
       });
 
       if (!response.ok) throw new Error("Failed");
@@ -66,6 +77,12 @@ export function ConfiguratorClient() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <div className="space-y-6">
+        {initialBuildSlug ? (
+          <div className="rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm">
+            Reserving build: <strong>{initialBuildSlug}</strong>. Complete your contact details and we will confirm availability.
+          </div>
+        ) : null}
+
         <section className="rounded-2xl border border-subtle bg-surface p-5">
           <h2 className="mb-3 text-lg font-semibold">Build steps</h2>
           <div className="grid gap-4 md:grid-cols-2">
@@ -79,7 +96,7 @@ export function ConfiguratorClient() {
             </label>
             <label className="text-sm">
               Use case
-              <select className="mt-1 w-full rounded-md border border-subtle bg-panel p-2" value={selection.useCase} onChange={(e) => updateSelection("useCase", e.target.value as UseCase)}>
+              <select className="mt-1 w-full rounded-md border border-subtle bg-panel p-2" value={selection.useCase} onChange={(e) => updateSelection("useCase", e.target.value as UseCase | "")}>
                 <option value="">Select use case</option>
                 <option value="gaming">Gaming</option>
                 <option value="creator">Creator</option>
@@ -164,10 +181,27 @@ export function ConfiguratorClient() {
         <section className="rounded-2xl border border-subtle bg-surface p-5">
           <h2 className="mb-3 text-lg font-semibold">Send me this quote</h2>
           <div className="grid gap-3 md:grid-cols-2">
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="rounded-md border border-subtle bg-panel p-2" />
-            <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" type="email" className="rounded-md border border-subtle bg-panel p-2" />
-            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Anything else we should know?" className="rounded-md border border-subtle bg-panel p-2 md:col-span-2" rows={4} />
-            <input value={honeypot} onChange={(e) => setHoneypot(e.target.value)} tabIndex={-1} autoComplete="off" name="company_site" className="hidden" aria-hidden="true" />
+            <label className="text-sm">
+              <span className="mb-1 block text-muted">Name</span>
+              <input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-md border border-subtle bg-panel p-2" />
+            </label>
+            <label className="text-sm">
+              <span className="mb-1 block text-muted">Email</span>
+              <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" className="w-full rounded-md border border-subtle bg-panel p-2" />
+            </label>
+            <label className="text-sm md:col-span-2">
+              <span className="mb-1 block text-muted">Build notes</span>
+              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full rounded-md border border-subtle bg-panel p-2" rows={4} />
+            </label>
+            <input
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+              tabIndex={-1}
+              autoComplete="off"
+              name="company_site"
+              className="pointer-events-none absolute left-[-9999px] top-auto h-px w-px overflow-hidden"
+              aria-hidden="true"
+            />
           </div>
           <button
             type="button"
@@ -175,7 +209,7 @@ export function ConfiguratorClient() {
             className="mt-4 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-ink"
             disabled={submitState === "loading"}
           >
-            {submitState === "loading" ? "Sending..." : "Send me this quote"}
+            {submitState === "loading" ? "Sending..." : initialBuildSlug ? "Reserve this build" : "Send me this quote"}
           </button>
           {submitState === "success" ? <p className="mt-2 text-sm text-green-300">Thanks! We sent your quote request to our build desk.</p> : null}
           {submitState === "error" ? <p className="mt-2 text-sm text-red-300">Could not send right now. Please try again.</p> : null}

@@ -15,7 +15,7 @@ const base =
 
 const variants = {
   primary: "bg-accent text-ink hover:bg-accent-soft",
-  secondary: "bg-surface text-foreground hover:bg-panel",
+  secondary: "border border-subtle bg-panel text-foreground hover:border-accent",
   ghost: "border border-subtle text-foreground hover:border-accent",
 };
 

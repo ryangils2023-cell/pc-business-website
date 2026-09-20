@@ -43,6 +43,7 @@ export default async function BuildDetailPage({ params }: { params: Promise<{ sl
     description: build.shortDescription,
     image: build.gallery.map((image) => `${siteConfig.url}${image}`),
     offers: {
+      url: `${siteConfig.url}/builds/${build.slug}`,
       "@type": "Offer",
       priceCurrency: "CAD",
       price: build.priceCad,
@@ -56,8 +57,8 @@ export default async function BuildDetailPage({ params }: { params: Promise<{ sl
         <div className="space-y-4">
           <Image src={build.heroImage} alt={`${build.name} custom desktop`} width={1200} height={900} priority className="w-full rounded-2xl object-cover" />
           <div className="grid grid-cols-2 gap-3">
-            {build.gallery.map((img) => (
-              <Image key={img} src={img} alt={`${build.name} gallery view`} width={800} height={600} className="rounded-xl object-cover" />
+            {build.gallery.map((img, index) => (
+              <Image key={img} src={img} alt={`${build.name} gallery view ${index + 1}`} width={800} height={600} className="rounded-xl object-cover" />
             ))}
           </div>
         </div>
@@ -68,7 +69,14 @@ export default async function BuildDetailPage({ params }: { params: Promise<{ sl
           <p className="text-xs text-muted">{siteConfig.taxNote}</p>
           <div className="flex gap-2">
             {checkoutEnabled && build.stripeCheckoutUrl ? (
-              <Button href={build.stripeCheckoutUrl}>Buy now</Button>
+              <a
+                href={build.stripeCheckoutUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-semibold text-ink"
+              >
+                Buy now
+              </a>
             ) : (
               <Button href={`/custom?build=${build.slug}`}>Reserve this build</Button>
             )}

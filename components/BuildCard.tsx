@@ -12,6 +12,7 @@ import { Card } from "./ui/Card";
 export function BuildCard({ build }: { build: Build }) {
   const ctaLabel = checkoutEnabled && build.stripeCheckoutUrl ? "Buy now" : "Reserve this build";
   const ctaHref = checkoutEnabled && build.stripeCheckoutUrl ? build.stripeCheckoutUrl : `/custom?build=${build.slug}`;
+  const isExternal = ctaHref.startsWith("https");
 
   return (
     <Card className="flex h-full flex-col gap-4">
@@ -39,11 +40,20 @@ export function BuildCard({ build }: { build: Build }) {
           <Button href={`/builds/${build.slug}`} variant="secondary" className="flex-1">
             View details
           </Button>
-          <Link href={ctaHref} target={ctaHref.startsWith("https") ? "_blank" : undefined} className="flex-1">
-            <span className="inline-flex w-full items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-semibold text-ink">
+          {isExternal ? (
+            <a
+              href={ctaHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex flex-1 items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-semibold text-ink"
+            >
               {ctaLabel}
-            </span>
-          </Link>
+            </a>
+          ) : (
+            <Link href={ctaHref} className="inline-flex flex-1 items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-semibold text-ink">
+              {ctaLabel}
+            </Link>
+          )}
         </div>
       </div>
     </Card>

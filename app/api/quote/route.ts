@@ -1,10 +1,18 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 
+import { calculateConfigPrice, checkCompatibility } from "@/lib/configurator";
 import { quoteSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
-  const json = await request.json();
+  let json: unknown;
+
+  try {
+    json = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
   const parsed = quoteSchema.safeParse(json);
 
   if (!parsed.success) {
@@ -27,27 +35,36 @@ export async function POST(request: Request) {
 
   const resend = new Resend(key);
 
-  const lines = [
-    `Type: ${payload.kind}`,
-    `Name: ${payload.name}`,
-    `Email: ${payload.email}`,
-    payload.buildSlug ? `Build: ${payload.buildSlug}` : "",
-    payload.total ? `Total: CAD ${payload.total}` : "",
-    payload.compatibility ? `Compatible: ${payload.compatibility.isCompatible ? "yes" : "no"}` : "",
-    payload.compatibility?.issues.length ? `Issues: ${payload.compatibility.issues.join(" | ")}` : "",
-    payload.notes ? `Notes: ${payload.notes}` : "",
-    payload.selection ? `Selection: ${JSON.stringify(payload.selection, null, 2)}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const lines = [`Type: ${payload.kind}`, `Name: ${payload.name}`, `Email: ${payload.email}`, payload.notes ? `Notes: ${payload.notes}` : ""];
 
-  await resend.emails.send({
-    from,
-    to,
-    replyTo: payload.email,
-    subject: `New ${payload.kind} request from ${payload.name}`,
-    text: lines,
-  });
+  if (payload.kind === "reserve") {
+    lines.push(`Build: ${payload.buildSlug}`);
+  }
 
-  return NextResponse.json({ ok: true });
+  if (payload.kind === "custom") {
+    const derivedTotal = calculateConfigPrice(payload.selection);
+    const derivedCompatibility = checkCompatibility(payload.selection);
+
+    lines.push(payload.buildSlug ? `Build: ${payload.buildSlug}` : "");
+    lines.push(`Total: CAD ${derivedTotal}`);
+    lines.push(`Compatible: ${derivedCompatibility.isCompatible ? "yes" : "no"}`);
+    if (derivedCompatibility.issues.length) {
+      lines.push(`Issues: ${derivedCompatibility.issues.join(" | ")}`);
+    }
+    lines.push(`Selection: ${JSON.stringify(payload.selection, null, 2)}`);
+  }
+
+  try {
+    await resend.emails.send({
+      from,
+      to,
+      replyTo: payload.email,
+      subject: `New ${payload.kind} request from ${payload.name}`,
+      text: lines.filter(Boolean).join("\n"),
+    });
+
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ error: "Could not send quote email." }, { status: 502 });
+  }
 }
